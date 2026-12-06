@@ -14,6 +14,7 @@ import { Glyph } from "@/components/ui/glyph";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { useSpeechInput } from "@/lib/speech-input";
 import { VoiceButton, VoiceStatus } from "@/components/composer/VoiceInput";
+import { ModelMenu } from "@/components/composer/ModelMenu";
 import { ChatMarkdown } from "@/components/chat/ChatMarkdown";
 import { rodiumRechargeUrl } from "@/lib/constants/rodium-links";
 import { getSessionSnapshot } from "@/lib/session-cache";
@@ -738,7 +739,7 @@ export function DeckChat(props: DeckChatProps) {
         <VoiceStatus voice={voice} compact />
         <div className="de-composer-foot">
           {client && !readOnly ? (
-            <>
+            <span className="de-composer-left">
               <Popover
                 tone="dark"
                 role="menu"
@@ -802,7 +803,8 @@ export function DeckChat(props: DeckChatProps) {
                   e.target.value = "";
                 }}
               />
-            </>
+              <ModelMenu disabled={busy} />
+            </span>
           ) : (
             <span />
           )}

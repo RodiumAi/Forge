@@ -126,19 +126,19 @@ def _apply_tier_entitlements(route, cached):
 
 
 def _route_for_request(route, db: Session, user: User, requested: str | None):
-    """Auto keeps the routed model. An explicit pick is used on plans that allow it."""
+    """Auto keeps the routed model. An explicit pick is used on plans that allow it, and for a BYOK account."""
     from dataclasses import replace
 
     from app.models import ModelCatalog
     from app.services.entitlements import get_entitlements
+    from app.services.model_choice import can_pick_model
 
     cached = get_entitlements(db, user)
     slug = (requested or "").strip()
     if (
         slug
         and slug.lower() != "auto"
-        and cached is not None
-        and cached.model_selection
+        and can_pick_model(db, user, cached)
         and not getattr(route, "is_image", False)
     ):
         row = db.get(ModelCatalog, slug)

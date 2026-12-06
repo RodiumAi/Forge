@@ -475,6 +475,20 @@ control plane RodiumAi décide quels kits de départ peuvent démarrer un projet
 `services/design_system/exports.py`). Un refus répond 403 avec le plan qui
 débloque la fonctionnalité.
 
+**Choisir le modèle d'un message** (tous les types de projet : application,
+site, présentation, codelab, design system). `GET /auth/forge/models` dit qui
+peut choisir et parmi quoi (`services/model_choice.py`). Sur Forge Cloud, le plan
+décide : un plan avec `model_selection` liste les modèles du catalogue de ses
+niveaux. Un compte BYOK (sans plan Forge, sa propre clé RodiumAi paie) peut
+toujours choisir : la liste est ce que la passerelle montre pour cette clé
+(`GET /v1/models`, donc une clé payée par un crédit offert en liste moins), limité
+aux modèles texte actifs de `ModelCatalog`. Le navigateur garde le choix sous une
+seule clé et l'envoie comme `model` avec chaque message
+(`apps/web/lib/chat-model.ts`) ; `_route_for_request` dans `routers/chats.py`
+ignore un `model` que le compte ne peut pas utiliser ou qui n'est pas dans le
+catalogue. Une panne de la passerelle répond 502, et le navigateur garde le choix
+qu'il affiche.
+
 ## Modèle de données
 
 `apps/api/app/models.py`, SQLAlchemy 2.0 sur Postgres. La chaîne centrale est
