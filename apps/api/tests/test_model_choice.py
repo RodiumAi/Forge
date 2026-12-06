@@ -103,6 +103,15 @@ def test_on_forge_cloud_the_plan_decides(monkeypatch, plan, expected):
     assert model_choice.can_pick_model(db, USER, plan) is expected
 
 
+def test_a_known_plan_decides_without_looking_at_the_account(monkeypatch):
+    # A plan row only exists for a Cloud account: the user object is not read at all.
+    monkeypatch.setattr(
+        model_choice, "entitlements_apply", lambda _user: (_ for _ in ()).throw(AssertionError("not asked"))
+    )
+    assert model_choice.can_pick_model(FakeDb(), object(), SimpleNamespace(model_selection=True)) is True
+    assert model_choice.can_pick_model(FakeDb(), object(), SimpleNamespace(model_selection=False)) is False
+
+
 def test_a_byok_account_may_pick_without_a_plan(monkeypatch):
     _lane(monkeypatch, cloud=False)
     assert model_choice.can_pick_model(FakeDb(key="pasted"), USER, None) is True

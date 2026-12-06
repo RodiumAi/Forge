@@ -54,9 +54,13 @@ def uses_own_key(db: Session, user: User) -> bool:
 
 
 def can_pick_model(db: Session, user: User, cached: Any) -> bool:
-    """May this account choose the model of a message? ``cached`` is its plan row."""
-    if entitlements_apply(user):
-        return bool(cached is not None and cached.model_selection)
+    """May this account choose the model of a message? ``cached`` is its plan row.
+
+    A plan row only exists for a Forge Cloud account (``get_entitlements``), so when
+    there is one the plan decides. Without one, only a BYOK account may pick.
+    """
+    if cached is not None:
+        return bool(cached.model_selection)
     return uses_own_key(db, user)
 
 
