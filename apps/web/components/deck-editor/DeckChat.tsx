@@ -661,6 +661,11 @@ export function DeckChat(props: DeckChatProps) {
               <X size={12} aria-hidden />
             </button>
           ) : null}
+          {client && !readOnly ? (
+            <span className="de-target-model">
+              <ModelMenu disabled={busy} align="end" width="min(280px, calc(100vw - 24px))" />
+            </span>
+          ) : null}
         </div>
         {attachments.length ? (
           <ul className="de-attachments" aria-label={t("attachList")}>
@@ -739,7 +744,7 @@ export function DeckChat(props: DeckChatProps) {
         <VoiceStatus voice={voice} compact />
         <div className="de-composer-foot">
           {client && !readOnly ? (
-            <span className="de-composer-left">
+            <>
               <Popover
                 tone="dark"
                 role="menu"
@@ -803,8 +808,7 @@ export function DeckChat(props: DeckChatProps) {
                   e.target.value = "";
                 }}
               />
-              <ModelMenu disabled={busy} />
-            </span>
+            </>
           ) : (
             <span />
           )}

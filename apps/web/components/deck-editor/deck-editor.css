@@ -2449,6 +2449,11 @@ body.de-resizing iframe { pointer-events: none; }
   align-self: stretch;
 }
 
+/* The triggers are hidden, so their wrapper has no height: panels anchor to the whole bar and open under it, not over it. */
+.de-bar-slots .de-insert {
+  position: static;
+}
+
 .de-bar-slots > span > button,
 .de-bar-slots > span > div > button:first-child,
 .de-bar-slots > span > [data-deck-export-menu] > button {
@@ -2457,6 +2462,8 @@ body.de-resizing iframe { pointer-events: none; }
 
 .de-share {
   display: grid;
+  /* One column as wide as the panel: content never sets the width (the role select, sized by its longest option, used to). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding: 14px;
 }
@@ -2467,7 +2474,9 @@ body.de-resizing iframe { pointer-events: none; }
 
 .de-share-section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
+  min-width: 0;
 }
 
 .de-share-section h3 {
@@ -2528,7 +2537,7 @@ body.de-resizing iframe { pointer-events: none; }
 
 .de-share-role {
   flex: none;
-  width: auto;
+  width: 112px;
 }
 
 .de-share-select option {
@@ -2562,7 +2571,7 @@ body.de-resizing iframe { pointer-events: none; }
 
 .de-share-tiles {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   padding-top: 12px;
   border-top: 1px solid var(--f-line, rgba(127, 127, 127, 0.25));
