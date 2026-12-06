@@ -386,7 +386,7 @@ export const DesignSystemChat = forwardRef<DesignSystemChatHandle, Props>(functi
         />
         <VoiceStatus voice={voice} compact surface />
         <div className="dse-chat-send">
-          <ModelMenu disabled={disabled || busy} />
+          <ModelMenu disabled={disabled || busy} align="start" />
           <VoiceButton voice={voice} disabled={disabled || busy} className="f-mic" size="sm" />
           <button type="submit" className="dse-btn" disabled={disabled || busy || voice.listening || !input.trim() || !chatId}>
             <Icon icon={Send} className="ui-icon-sm" /> {busy ? t("dsChatWorking") : t("dsChatSend")}

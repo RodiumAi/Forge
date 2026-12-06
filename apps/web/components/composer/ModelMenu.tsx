@@ -12,7 +12,19 @@ import { useI18n } from "@/lib/i18n/I18nProvider";
  * link to the plans. The choice is stored under one key (`lib/chat-model`), so the
  * first run of a new project, and every kind of project, uses it.
  */
-export function ModelMenu({ disabled, upgradeHref = "/dashboard/pricing" }: { disabled?: boolean; upgradeHref?: string }) {
+export function ModelMenu({
+  disabled,
+  upgradeHref = "/dashboard/pricing",
+  align = "end",
+  width = "min(300px, calc(100vw - 24px))",
+}: {
+  disabled?: boolean;
+  upgradeHref?: string;
+  /** Which edge of the button the list lines up with: `start` opens towards the right, `end` towards the left. */
+  align?: "start" | "end";
+  /** Width of the list; it never goes wider than the screen. */
+  width?: number | string;
+}) {
   const { t } = useI18n();
   const { models, value, locked, ownKey, choose } = useChatModel();
 
@@ -24,9 +36,10 @@ export function ModelMenu({ disabled, upgradeHref = "/dashboard/pricing" }: { di
       tone="dark"
       role="listbox"
       side="top"
-      align="end"
+      align={align}
       label={t("uiModel")}
-      width={300}
+      width={width}
+      className="f-model-pop"
       trigger={
         <button type="button" className="f-c-btn f-model-btn" disabled={disabled} aria-label={`${t("uiModel")}: ${currentLabel}`}>
           <span className="f-model-dot" aria-hidden />
