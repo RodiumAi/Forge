@@ -40,6 +40,7 @@ export function ModelMenu({
       label={t("uiModel")}
       width={width}
       className="f-model-pop"
+      fit={440}
       trigger={
         <button type="button" className="f-c-btn f-model-btn" disabled={disabled} aria-label={`${t("uiModel")}: ${currentLabel}`}>
           <span className="f-model-dot" aria-hidden />
