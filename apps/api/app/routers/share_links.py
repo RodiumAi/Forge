@@ -221,17 +221,23 @@ def join_by_link(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> JoinOut:
-    """A signed-in Forge account opens the link: editor when an edit link and a seat allow it."""
+    """A signed-in Forge account opens the link: editor when an edit link and a seat allow it.
+
+    A link never changes a role the owner already gave: a collaborator keeps the
+    role of their seat, and an invitation as viewer is not turned into an editor
+    seat. Changing a role is the owner's action, from the collaborators list.
+    """
     project = _shared_project(db, token, request)
     pid = str(project.id)
     if project.user_id == user.id:
         return JoinOut(project_id=pid, role="owner")
     row = db.get(ProjectCollaborator, (project.id, user.id))
-    if isinstance(row, ProjectCollaborator) and row.accepted_at is not None:
-        if row.role != "editor" and project.link_access == "edit":
-            row.role = "editor"  # already holds a seat
-            db.commit()
-        return JoinOut(project_id=pid, role="editor" if row.role == "editor" else "viewer")
+    if isinstance(row, ProjectCollaborator):
+        if row.accepted_at is not None:
+            return JoinOut(project_id=pid, role="editor" if row.role == "editor" else "viewer")
+        if row.role != "editor":
+            # A pending viewer invitation: the link reads, it does not grant editing.
+            return JoinOut(project_id=pid, role="view")
     if project.link_access != "edit":
         return JoinOut(project_id=pid, role="view")
 
