@@ -211,3 +211,58 @@ def test_owner_opening_the_link_stays_owner(world):
 def test_unknown_or_malformed_token_is_404(world):
     assert world.client.get("/share/nope").status_code == 404
     assert world.client.get("/share/" + "a" * 30).status_code == 404
+
+
+# -- a link never changes a role the owner already gave --------------------------------
+
+
+def _seat(world, user, role: str, *, accepted: bool = True) -> ProjectCollaborator:
+    from datetime import UTC, datetime
+
+    row = ProjectCollaborator(
+        project_id=world.project.id,
+        user_id=user.id,
+        role=role,
+        invited_by=world.owner.id,
+        accepted_at=datetime.now(UTC) if accepted else None,
+    )
+    world.db.collaborators[(str(world.project.id), str(user.id))] = row
+    return row
+
+
+def _edit_link(world) -> str:
+    return world.client.put(f"/projects/{world.project.id}/link", json={"access": "edit"}).json()["token"]
+
+
+def test_an_edit_link_does_not_promote_an_accepted_viewer(world):
+    token = _edit_link(world)
+    row = _seat(world, world.guest, "viewer")
+    commits = world.db.commits
+    world.state["user"] = world.guest
+    assert world.client.post(f"/share/{token}/join").json()["role"] == "viewer"
+    assert row.role == "viewer"
+    assert world.db.commits == commits
+
+
+def test_an_accepted_editor_stays_editor(world):
+    token = _edit_link(world)
+    row = _seat(world, world.guest, "editor")
+    world.state["user"] = world.guest
+    assert world.client.post(f"/share/{token}/join").json()["role"] == "editor"
+    assert row.role == "editor"
+
+
+def test_a_pending_viewer_invitation_is_not_turned_into_an_editor_seat(world):
+    token = _edit_link(world)
+    row = _seat(world, world.guest, "viewer", accepted=False)
+    world.state["user"] = world.guest
+    assert world.client.post(f"/share/{token}/join").json()["role"] == "view"
+    assert row.role == "viewer" and row.accepted_at is None
+
+
+def test_a_pending_editor_invitation_is_accepted_by_an_edit_link(world):
+    token = _edit_link(world)
+    row = _seat(world, world.guest, "editor", accepted=False)
+    world.state["user"] = world.guest
+    assert world.client.post(f"/share/{token}/join").json()["role"] == "editor"
+    assert row.role == "editor" and row.accepted_at is not None

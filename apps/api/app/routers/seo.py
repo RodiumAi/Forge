@@ -11,6 +11,7 @@ from app.config import get_settings
 from app.db import get_db
 from app.i18n import resolve_locale
 from app.models import Project, User
+from app.services.asset_storage import sniff_raster
 from app.services.capabilities import require_rodi_for_paid_capability
 from app.services.llm import RodiumError, complete_chat
 from app.services.orchestration.images import request_image_bytes
@@ -31,6 +32,8 @@ router = APIRouter(prefix="/projects", tags=["seo"])
 
 IMAGE_TYPES = {"image/png", "image/jpeg", "image/jpg", "image/webp"}
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+#: What the bytes must be (`sniff_raster` names it): SVG, GIF, ICO and the rest are refused.
+SEO_IMAGE_MIMES = {"image/png", "image/jpeg", "image/webp"}
 
 COPY_SYSTEM = """You write SEO metadata for a website.
 Output ONLY a valid JSON object (no markdown fences, no preamble) with these string keys:
@@ -172,6 +175,12 @@ async def upload_seo_asset(
     raw = await file.read(8 * 1024 * 1024 + 1)
     if len(raw) > 8 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="Image too large (max 8 MB)")
+
+    # The client's extension and Content-Type only pre-filter; the bytes decide, as in
+    # the project image upload. Anything that is not a real PNG, JPEG or WebP stops here.
+    verified = sniff_raster(raw)
+    if verified is None or verified[0] not in SEO_IMAGE_MIMES:
+        raise HTTPException(status_code=400, detail="Only PNG/JPEG/WebP images are allowed")
 
     try:
         if kind_norm == "favicon":
