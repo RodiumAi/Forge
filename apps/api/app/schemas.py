@@ -219,6 +219,8 @@ class ForgeModelChoice(BaseModel):
 
 class ForgeModelChoicesOut(BaseModel):
     selectable: bool = False
+    #: BYOK account: its own key pays and no plan applies (the list is what that key reaches).
+    own_key: bool = False
     models: list[ForgeModelChoice] = Field(default_factory=list)
 
 

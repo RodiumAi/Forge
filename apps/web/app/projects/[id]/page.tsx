@@ -34,6 +34,7 @@ import {
   clearBootPrompt,
   peekBootPrompt,
 } from "@/lib/create-project";
+import { modelField, useChatModel } from "@/lib/chat-model";
 import { refreshForgeStatus, useForgeStatus } from "@/lib/forge-status";
 import { getSessionSnapshot, refreshRodiumWallet, subscribeSession } from "@/lib/session-cache";
 import { topProgressDone, topProgressStart } from "@/lib/top-progress";
@@ -483,49 +484,12 @@ export default function ProjectPage() {
   const [bootRetryPrompt, setBootRetryPrompt] = useState<string | null>(null);
   const [planMode, setPlanMode] = useState(false);
   const forge = useForgeStatus();
-  const canPickModel = Boolean(forge?.entitlements?.model_selection);
-  const [chatModel, setChatModel] = useState("auto");
-  const [modelChoices, setModelChoices] = useState<{ slug: string; label: string }[]>([]);
-  const chatModelRef = useRef("auto");
-  const canPickModelRef = useRef(false);
-  canPickModelRef.current = canPickModel;
-
-  useEffect(() => {
-    const stored = localStorage.getItem("forge.chatModel") || "auto";
-    chatModelRef.current = stored;
-    setChatModel(stored);
-  }, []);
-
-  useEffect(() => {
-    if (!canPickModel) return;
-    let cancelled = false;
-    void api<{ selectable: boolean; models: { slug: string; label: string }[] }>("/auth/forge/models")
-      .then((body) => {
-        if (cancelled) return;
-        const models = body.models || [];
-        setModelChoices(models);
-        const current = chatModelRef.current;
-        if (current !== "auto" && !models.some((item) => item.slug === current)) {
-          chatModelRef.current = "auto";
-          setChatModel("auto");
-          localStorage.setItem("forge.chatModel", "auto");
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [canPickModel]);
-
-  function chooseChatModel(slug: string) {
-    chatModelRef.current = slug;
-    setChatModel(slug);
-    try {
-      localStorage.setItem("forge.chatModel", slug);
-    } catch {
-      /* private mode */
-    }
-  }
+  // Model choice (plan or BYOK key, decided by the API); the pick is read at send time.
+  const modelChoice = useChatModel();
+  const canPickModel = modelChoice.pickable;
+  const chatModel = modelChoice.value;
+  const modelChoices = modelChoice.models;
+  const chooseChatModel = modelChoice.choose;
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [clarifyQuestions, setClarifyQuestions] = useState<ClarifyQuestion[]>([]);
   const [planTasks, setPlanTasks] = useState<PlanTask[]>([]);
@@ -1997,9 +1961,7 @@ export default function ProjectPage() {
             content: payload,
             mode,
             ...(isBranch ? { from_message_id: branchFromId } : {}),
-            ...(canPickModelRef.current && chatModelRef.current !== "auto"
-              ? { model: chatModelRef.current }
-              : {}),
+            ...modelField(),
             ...(chatTarget ? { target: chatTarget } : {}),
           }),
         });

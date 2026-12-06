@@ -301,6 +301,9 @@ def get_public_asset(
 ) -> Response:
     """Serve a file from the project's `public/` folder (favicon, OG image...).
 
+    A verified raster image elsewhere in the project is served too (the code pane
+    previews them); any other file outside `public/` is not.
+
     These used to be reachable through the Vite preview proxy at
     /preview/{id}/<file>; that proxy is gone, so favicon and SEO previews in the
     builder pointed at a dead route. Auth rides the `?access_token=` support so
@@ -323,6 +326,8 @@ def get_public_asset(
             body = resolved.read_bytes()
             verified = sniff_raster(body)
             if verified is None:
+                if candidate == rel and not rel.startswith("public/"):
+                    continue  # outside public/: images only, never an arbitrary file
                 return Response(
                     content=body,
                     media_type="application/octet-stream",

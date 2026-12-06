@@ -446,6 +446,19 @@ and which export formats are open (`services/exports/gating.py`,
 `services/codelab/exports.py`, `services/design_system/exports.py`). A refusal
 answers 403 with the plan that unlocks the feature.
 
+**Choosing the model of a message** (every project kind: app, site, slides,
+codelab, design system). `GET /auth/forge/models` says who may pick and what
+(`services/model_choice.py`). On Forge Cloud the plan decides: a plan with
+`model_selection` lists the catalogue models of its tiers. A BYOK account (no
+Forge plan, its own RodiumAi key pays) always may pick: the list is what the
+gateway shows for that key (`GET /v1/models`, so a key paid by a provided
+credit lists fewer models), narrowed to the active text models of
+`ModelCatalog`. The browser stores the choice under one key and sends it as
+`model` with each message (`apps/web/lib/chat-model.ts`); `_route_for_request`
+in `routers/chats.py` ignores a `model` the account may not use or that is not
+in the catalogue. A gateway failure answers 502, and the browser keeps the
+choice it shows.
+
 ## Data model
 
 `apps/api/app/models.py`, SQLAlchemy 2.0 on Postgres. The core chain is
