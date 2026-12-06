@@ -5,6 +5,7 @@
  */
 
 import { api, apiBase, getToken, logoutToHome, readApiError } from "@/lib/api";
+import { modelField } from "@/lib/chat-model";
 import { readSseStream } from "@/lib/sse";
 import type { MessageBody, OutlineTask } from "./ai";
 
@@ -71,7 +72,9 @@ export function apiChatClient(projectId: string): ChatClient {
         return null;
       }
     },
-    send: async (body, onEvent, signal) => stream(`${await base()}/messages`, { method: "POST", body: JSON.stringify(body), signal }, onEvent),
+    // The chosen model rides on every message (plan or BYOK key): the server ignores it when the account may not pick.
+    send: async (body, onEvent, signal) =>
+      stream(`${await base()}/messages`, { method: "POST", body: JSON.stringify({ ...body, ...(body.model ? {} : modelField()) }), signal }, onEvent),
     confirm: async (runId, plan, onEvent, signal) =>
       stream(`${await base()}/runs/${encodeURIComponent(runId)}/confirm-plan`, { method: "POST", body: JSON.stringify(plan), signal }, onEvent),
     subscribe: async (runId, onEvent, signal) => stream(`${await base()}/runs/${encodeURIComponent(runId)}/events?after=0`, { signal }, onEvent),

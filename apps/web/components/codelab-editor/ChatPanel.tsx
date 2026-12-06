@@ -26,6 +26,7 @@ import type { Translate } from "./strings";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { useSpeechInput } from "@/lib/speech-input";
 import { VoiceButton, VoiceStatus } from "@/components/composer/VoiceInput";
+import { ModelMenu } from "@/components/composer/ModelMenu";
 
 type Action =
   | { type: "event"; payload: Record<string, unknown> }
@@ -323,6 +324,11 @@ export function ChatPanel({ client, selected, onEffect, onSelectStep, readOnly, 
         </label>
       ) : null}
 
+      {readOnly ? null : (
+        <div className="cle-chat-tools">
+          <ModelMenu disabled={state.busy} />
+        </div>
+      )}
       <VoiceStatus voice={voice} compact surface />
       <form
         className="cle-chat-form"

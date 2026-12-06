@@ -1314,43 +1314,32 @@ async def me(user: User = Depends(get_current_user), db: Session = Depends(get_d
     return _user_out(user, _get_or_create_settings(db, user).payment_country_iso)
 
 
-def _model_label(slug: str) -> str:
-    name = slug.split("/")[-1].replace("-", " ")
-    return name[:1].upper() + name[1:] if name else slug
-
-
 @router.get("/forge/models", response_model=ForgeModelChoicesOut)
-def forge_models(
+async def forge_models(
+    request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ForgeModelChoicesOut:
-    """Text models a Pro/Scale user may pick. Auto stays the platform default."""
-    from app.models import ModelCatalog
-    from app.services.entitlements import get_entitlements
+    """Text models the account may pick. Auto stays the platform default.
 
-    cached = get_entitlements(db, user)
-    if cached is None or not cached.model_selection:
-        return ForgeModelChoicesOut(selectable=False, models=[])
-    allowed: set[str] | None = None
-    if cached.allowed_model_tiers:
-        try:
-            parsed = json.loads(cached.allowed_model_tiers)
-            if isinstance(parsed, list):
-                allowed = {str(item) for item in parsed}
-        except Exception:
-            allowed = None
-    rows = (
-        db.query(ModelCatalog)
-        .filter(ModelCatalog.status == "active", ModelCatalog.role == "text")
-        .order_by(ModelCatalog.slug.asc())
-        .all()
+    A Forge plan with model choice lists the models of its tiers. A BYOK account
+    lists what its own key can reach, within the Forge catalogue. Anything else
+    gets ``selectable=false``.
+    """
+    from app.services.llm import RodiumError
+    from app.services.model_choice import model_label, selectable_models
+
+    locale = resolve_locale(request)
+    try:
+        choices = await selectable_models(db, user, locale)
+    except RodiumError as exc:
+        # The gateway could not answer: a 502 lets the browser keep the choice it shows.
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    return ForgeModelChoicesOut(
+        selectable=choices.selectable,
+        own_key=choices.own_key,
+        models=[ForgeModelChoice(slug=slug, label=model_label(slug)) for slug in choices.slugs],
     )
-    models = [
-        ForgeModelChoice(slug=row.slug, label=_model_label(row.slug))
-        for row in rows
-        if allowed is None or row.tier in allowed
-    ]
-    return ForgeModelChoicesOut(selectable=True, models=models)
 
 
 @router.get("/forge/status", response_model=ForgeStatusOut)

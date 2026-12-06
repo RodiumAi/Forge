@@ -13,6 +13,8 @@ import { useI18n } from "@/lib/i18n/I18nProvider";
 import { parseUserMessageContent } from "@/lib/prompt-attachments";
 import { useSpeechInput } from "@/lib/speech-input";
 import { VoiceButton, VoiceStatus } from "@/components/composer/VoiceInput";
+import { ModelMenu } from "@/components/composer/ModelMenu";
+import { modelField } from "@/lib/chat-model";
 import { readSseStream } from "@/lib/sse";
 import { authFetch } from "./api";
 import { SECTIONS, type DesignSystemDoc, type SectionId } from "./tokens";
@@ -241,6 +243,7 @@ export const DesignSystemChat = forwardRef<DesignSystemChatHandle, Props>(functi
           body: JSON.stringify({
             content: text,
             mode: "agent",
+            ...modelField(),
             ...(retryOf ? { from_message_id: retryOf } : {}),
             ...(target ? { target: { section: target } } : {}),
           }),
@@ -383,6 +386,7 @@ export const DesignSystemChat = forwardRef<DesignSystemChatHandle, Props>(functi
         />
         <VoiceStatus voice={voice} compact surface />
         <div className="dse-chat-send">
+          <ModelMenu disabled={disabled || busy} />
           <VoiceButton voice={voice} disabled={disabled || busy} className="f-mic" size="sm" />
           <button type="submit" className="dse-btn" disabled={disabled || busy || voice.listening || !input.trim() || !chatId}>
             <Icon icon={Send} className="ui-icon-sm" /> {busy ? t("dsChatWorking") : t("dsChatSend")}
