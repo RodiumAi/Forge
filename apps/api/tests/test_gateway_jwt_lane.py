@@ -146,9 +146,19 @@ class TestChatLanes:
     def test_an_exhausted_balance_is_not_retried_on_the_lane(self, cloud):
         up = Upstream({"/v1/chat/completions": httpx.Response(402, json={"error": "insufficient balance"})})
         up.install(cloud)
-        with pytest.raises(llm.RodiumError):
+        with pytest.raises(llm.RodiumError) as err:
             _chat(_user())
         assert "/internal/forge/chat/completions" not in up.paths()
+        # Out of credits is reported as such, not as a missing key.
+        assert err.value.code == llm.ERR_QUOTA
+
+    def test_an_exhausted_balance_still_falls_through_to_the_own_key(self, cloud):
+        up = Upstream({"/v1/chat/completions": httpx.Response(402, json={"error": "insufficient balance"})})
+        up.install(cloud)
+        with pytest.raises(llm.RodiumError) as err:
+            _chat(_user(api_key_secret="rd_sk_x"))
+        assert err.value.code == llm.ERR_QUOTA
+        assert up.paths().count("/v1/chat/completions") >= 2
 
 
 class TestImageLanes:

@@ -621,6 +621,7 @@ async def stream_chat_completion(
         # A run routed to image generation still writes code with a text
         # model; the chat endpoint refuses an image model outright.
         model = settings.effective_default_model
+    quota_error: RodiumError | None = None
     if settings.forge_cloud_enabled and auth.billing_uid:
         # The gateway with the user's own token first. The internal lane stays
         # for owner-billed shared projects and, during the transition, for a
@@ -648,6 +649,7 @@ async def stream_chat_completion(
                 return
             except RodiumError as exc:
                 if exc.code == ERR_QUOTA:
+                    quota_error = exc
                     lane = False  # the same wallets stand behind both lanes
                 elif not (lane and exc.status_code in (401, 403)):
                     raise
@@ -672,6 +674,7 @@ async def stream_chat_completion(
             except RodiumError as exc:
                 if exc.code != ERR_QUOTA:
                     raise
+                quota_error = exc
         # FRODI (+ wallet RODI inside the gateway) exhausted — fall through
         # to optional BYOK / legacy playground credentials if present.
 
@@ -695,6 +698,9 @@ async def stream_chat_completion(
         return
 
     if not auth.api_key_secret:
+        # Out of credits is not a missing key: say so, so the app offers a top-up.
+        if quota_error is not None:
+            raise quota_error
         raise RodiumError(t("rodium_key_required", locale), None, ERR_INVALID_KEY)
 
     async def secret_factory() -> AsyncIterator[StreamChunk]:
