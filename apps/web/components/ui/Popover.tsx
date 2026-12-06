@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type HTMLAttributes,
@@ -41,6 +42,11 @@ export type PopoverProps = {
   label?: string;
   className?: string;
   width?: number | string;
+  /**
+   * A long list: the panel never grows taller than this many pixels, nor than the room
+   * left on its side of the trigger, and scrolls past that.
+   */
+  fit?: number;
   /** Controlled open state (optional). */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -63,10 +69,12 @@ export function Popover({
   label,
   className,
   width,
+  fit,
   open: openProp,
   onOpenChange,
 }: PopoverProps) {
   const [openState, setOpenState] = useState(false);
+  const [maxHeight, setMaxHeight] = useState<number | undefined>(undefined);
   const open = openProp ?? openState;
   const id = useId();
   const anchorRef = useRef<HTMLSpanElement>(null);
@@ -82,6 +90,18 @@ export function Popover({
   );
   const close = useCallback(() => setOpen(false), [setOpen]);
   useDismiss(open, close, [anchorRef], triggerRef);
+
+  // Room between the trigger and the screen edge the panel opens towards.
+  useLayoutEffect(() => {
+    if (!open || fit == null) {
+      setMaxHeight(undefined);
+      return;
+    }
+    const rect = anchorRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const room = side === "top" ? rect.top : window.innerHeight - rect.bottom;
+    setMaxHeight(Math.max(160, Math.min(fit, Math.floor(room - 24))));
+  }, [open, fit, side]);
 
   function focusItem(delta: number | "first" | "last" | "selected") {
     const items = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(ITEM_SELECTOR) ?? []);
@@ -148,7 +168,10 @@ export function Popover({
           className={cx("f-pop", tone === "dark" && "f-pop-dark", className)}
           data-side={side}
           data-align={align}
-          style={width != null ? { width, minWidth: 0 } : undefined}
+          style={{
+            ...(width != null ? { width, minWidth: 0 } : null),
+            ...(maxHeight != null ? { maxHeight, overflowY: "auto", overscrollBehavior: "contain" } : null),
+          }}
           onKeyDown={onPanelKey}
         >
           {typeof children === "function" ? children(close) : children}

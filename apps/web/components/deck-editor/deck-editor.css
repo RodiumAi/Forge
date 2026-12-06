@@ -2449,6 +2449,11 @@ body.de-resizing iframe { pointer-events: none; }
   align-self: stretch;
 }
 
+/* The triggers are hidden, so their wrapper has no height: panels anchor to the whole bar and open under it, not over it. */
+.de-bar-slots .de-insert {
+  position: static;
+}
+
 .de-bar-slots > span > button,
 .de-bar-slots > span > div > button:first-child,
 .de-bar-slots > span > [data-deck-export-menu] > button {
