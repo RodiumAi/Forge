@@ -227,6 +227,13 @@
 .f-model-btn { max-width: 170px; }
 .f-model-btn .f-model-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .de-composer .f-model-btn, .cle-chat .f-model-btn, .dse-chat .f-model-btn { height: 32px; min-width: 32px; padding: 0 10px; font-size: 12.5px; gap: 6px; }
-.de-composer-left { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.de-target { min-width: 0; }
+.de-target .de-target-chip { flex: none; white-space: nowrap; }
+.de-target-model { margin-left: auto; min-width: 0; flex: 0 1 auto; display: inline-flex; }
+.de-target-model .f-pop-anchor { min-width: 0; }
+.de-target-model .f-model-btn { max-width: 100%; }
 .cle-chat-tools { display: flex; justify-content: flex-end; padding: 0 2px 6px; }
-.dse-chat-send .f-model-btn { margin-right: auto; }
+.dse-chat-send .f-pop-anchor { margin-right: auto; min-width: 0; }
+.dse-chat-send .f-model-btn { max-width: 100%; }
+/* A long model list scrolls instead of leaving the screen. */
+.f-model-pop { max-height: min(60vh, 440px); overflow-y: auto; overscroll-behavior: contain; }

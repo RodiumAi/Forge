@@ -67,6 +67,13 @@ function renderChat(props: Partial<DeckChatProps> & { client: ChatClient }) {
 }
 
 describe("DeckChat", () => {
+  it("puts the model button on the target row, away from the send button", () => {
+    renderChat({ client: client().c });
+    const row = screen.getByTestId("deck-target").parentElement as HTMLElement;
+    expect(row.querySelector(".f-model-btn")).not.toBeNull();
+    expect(screen.getByRole("button", { name: t("send") }).closest(".de-target")).toBeNull();
+  });
+
   it("sends a deck-wide message without a target", async () => {
     const { c, sent } = client();
     renderChat({ client: c });
