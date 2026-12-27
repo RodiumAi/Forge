@@ -360,7 +360,7 @@ class PluginOut(BaseModel):
     id: str
     family: str
     package: str
-    version: str
+    version: str | None = None  # patterns-only plugins pin no package
     when_to_use: str
     import_example: str
     forbidden_alternatives: list[str] = Field(default_factory=list)
