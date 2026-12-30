@@ -33,6 +33,8 @@ logger = logging.getLogger("rodium_provisioning")
 #: Generous: this runs inside the verify-email request, and a failure here
 #: costs the user their auto-linked account, so it is worth waiting for.
 PROVISION_TIMEOUT = httpx.Timeout(12.0, connect=5.0)
+#: Short: sign up and sign in wait for this answer.
+EMAIL_CHECK_TIMEOUT = httpx.Timeout(3.0, connect=2.0)
 
 
 @dataclass(frozen=True)
@@ -51,6 +53,32 @@ class ProvisionConflict(Exception):
 
 def enabled() -> bool:
     return get_settings().provisioning_enabled
+
+
+def email_allowed(email: str, purpose: str) -> bool:
+    """Whether the platform accepts this address (temporary mail services).
+
+    ``purpose`` is ``"signup"`` or ``"signin"``. Fails open: switched off,
+    unreachable or an older platform must not lock everyone out.
+    """
+    settings = get_settings()
+    if not settings.provisioning_enabled:
+        return True
+    url = settings.rodium_provisioning_url.rstrip("/").removesuffix("/users")
+    try:
+        response = httpx.post(
+            f"{url}/email-check",
+            json={"email": email, "purpose": purpose},
+            headers={"X-Internal-Token": settings.rodium_provision_token},
+            timeout=EMAIL_CHECK_TIMEOUT,
+        )
+        if response.status_code >= 400:
+            logger.warning("rodium.email_check.rejected status=%s", response.status_code)
+            return True
+        return response.json().get("allowed") is not False
+    except (httpx.HTTPError, ValueError, AttributeError):
+        logger.warning("rodium.email_check.unreachable", exc_info=True)
+        return True
 
 
 async def provision(

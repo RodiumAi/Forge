@@ -7,6 +7,7 @@ from urllib.parse import quote
 
 import httpx
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -863,7 +864,7 @@ def register(body: RegisterRequest, request: Request, db: Session = Depends(get_
     email = body.email.strip().lower()
     # Reserved and placeholder addresses (rodiumai, example.com, test@...)
     # never open an account; checked before any lookup or mail.
-    if signup_email_problem(email):
+    if signup_email_problem(email) or not rodium_provisioning.email_allowed(email, "signup"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=t("invalid_email_address", locale)
         )
@@ -1168,7 +1169,9 @@ async def oauth_firebase(
         else:
             # Only a brand-new account is refused; an existing one keeps
             # signing in with Google/GitHub whatever its address.
-            if signup_email_problem(identity.email):
+            if signup_email_problem(identity.email) or not await run_in_threadpool(
+                rodium_provisioning.email_allowed, identity.email, "signup"
+            ):
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST, detail=t("invalid_email_address", locale)
                 )
@@ -1184,6 +1187,14 @@ async def oauth_firebase(
             db.add(user)
             db.flush()
             db.add(UserSettings(user_id=user.id, default_model=get_settings().effective_default_model))
+
+    # An existing account: refused only once the platform blocks sign in too.
+    if user.email_verified_at is not None and not await run_in_threadpool(
+        rodium_provisioning.email_allowed, user.email, "signin"
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=t("invalid_email_address", locale)
+        )
 
     if link is None:
         db.add(
@@ -1248,6 +1259,11 @@ async def login(
         )
     rate_limit.refund(request, "login-fail", subject=email, per_ip=True)
     rate_limit.refund(request, "login-fail-account", subject=email)
+    # After the password, so the answer tells a stranger nothing.
+    if not await run_in_threadpool(rodium_provisioning.email_allowed, email, "signin"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=t("invalid_email_address", locale)
+        )
     # Correct password, unconfirmed address: no session. 403 rather than 401 so
     # the sign-in form can tell "wrong password" from "confirm your email" and
     # offer to resend the link. Only reachable once the password checks out, so
