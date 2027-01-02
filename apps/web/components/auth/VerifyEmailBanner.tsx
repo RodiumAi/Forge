@@ -13,6 +13,7 @@
 
 import { useEffect, useState } from "react";
 
+import { useTurnstile } from "@/components/auth/Turnstile";
 import { api, getToken } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 
@@ -23,6 +24,8 @@ export function VerifyEmailBanner() {
   const [me, setMe] = useState<Me | null>(null);
   const [resent, setResent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const turnstile = useTurnstile();
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
@@ -41,15 +44,22 @@ export function VerifyEmailBanner() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!asked || !turnstile.ready) return;
+    setAsked(false);
+    void resend(turnstile.token);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- send once when the check is solved
+  }, [asked, turnstile.ready]);
+
   if (!me || me.email_verified || dismissed) return null;
 
-  async function resend() {
+  async function resend(token: string | null) {
     if (!me) return;
     setBusy(true);
     try {
       await api("/auth/verify-email/resend", {
         method: "POST",
-        body: JSON.stringify({ email: me.email }),
+        body: JSON.stringify({ email: me.email, turnstile_token: token }),
       });
       setResent(true);
     } catch {
@@ -66,10 +76,11 @@ export function VerifyEmailBanner() {
       <span className="muted">
         {t("authVerifyBannerBody").replace("{email}", me.email)}
       </span>
+      {asked ? turnstile.widget : null}
       {resent ? (
         <span className="muted">{t("authVerifyResendDone")}</span>
       ) : (
-        <button type="button" className="auth-link" disabled={busy} onClick={() => void resend()}>
+        <button type="button" className="auth-link" disabled={busy} onClick={() => setAsked(true)}>
           {busy ? t("authWorking") : t("authVerifyResend")}
         </button>
       )}

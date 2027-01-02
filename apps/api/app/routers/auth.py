@@ -57,7 +57,7 @@ from app.schemas import (
     UserOut,
     VerifyEmailRequest,
 )
-from app.services import auth_tokens, firebase_auth, mail, rate_limit, rodium_provisioning
+from app.services import auth_tokens, firebase_auth, mail, rate_limit, rodium_provisioning, turnstile
 from app.services.rodium_generation import (
     ensure_default_api_key_id,
     ensure_rodium_access_token,
@@ -89,7 +89,7 @@ logger = logging.getLogger("auth")
 
 
 @router.get("/features")
-def auth_features() -> dict[str, bool]:
+def auth_features() -> dict[str, bool | str | None]:
     """Public feature flags for the login UI (no secrets).
 
     Opensource clones leave ``RODIUM_OIDC_CLIENT_ID`` empty (or a placeholder
@@ -100,6 +100,8 @@ def auth_features() -> dict[str, bool]:
     return {
         "rodium_oidc": settings.rodium_oidc_configured,
         "rodium_handoff": handoff_configured(),
+        # Public key: the web app draws the widget only when this is set.
+        "turnstile_site_key": settings.turnstile_site_key if turnstile.enabled() else None,
         "firebase": bool(
             settings.firebase_project_id and settings.firebase_client_email and settings.firebase_private_key
         ),
@@ -860,6 +862,7 @@ def register(body: RegisterRequest, request: Request, db: Session = Depends(get_
     """
     locale = resolve_locale(request)
     rate_limit.enforce(request, "register", limit=5, window_seconds=3600)
+    turnstile.enforce(request, body.turnstile_token, locale)
 
     email = body.email.strip().lower()
     # Reserved and placeholder addresses (rodiumai, example.com, test@...)
@@ -970,6 +973,7 @@ def resend_verification(
         rate_limit.enforce(
             request, "verify-resend", limit=3, window_seconds=900, subject=rate_subject, per_ip=True
         )
+        turnstile.enforce(request, body.turnstile_token, locale)
         user = db.query(User).filter(User.email == email).first()
     else:
         raise HTTPException(status_code=422, detail="email or token is required")
@@ -997,6 +1001,7 @@ def forgot_password(
     # Keyed on the address and the caller: a stranger who knows the address
     # only spends their own budget, never the owner's.
     rate_limit.enforce(request, "forgot-password", limit=3, window_seconds=900, subject=email, per_ip=True)
+    turnstile.enforce(request, body.turnstile_token, locale)
 
     user = db.query(User).filter(User.email == email).first()
     # Per-address ceiling, whoever asks. Past it nothing is mailed and the last
@@ -1247,6 +1252,7 @@ async def login(
     # Counted up front so parallel attempts cannot all pass, given back below
     # when the password is right.
     rate_limit.enforce(request, "login-fail", limit=10, window_seconds=900, subject=email, per_ip=True)
+    turnstile.enforce(request, body.turnstile_token, resolve_locale(request))
     rate_limit.enforce(request, "login-fail-account", limit=50, window_seconds=900, subject=email)
 
     user = db.query(User).filter(User.email == email).first()

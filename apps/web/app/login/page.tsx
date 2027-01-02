@@ -17,6 +17,7 @@ import { AuthCallbackScreen } from "@/components/auth/AuthCallbackScreen";
 import { CheckInboxNotice } from "@/components/auth/CheckInboxNotice";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { SocialButtons } from "@/components/auth/SocialButtons";
+import { useTurnstile } from "@/components/auth/Turnstile";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { ApiError, api, setToken } from "@/lib/api";
@@ -57,6 +58,7 @@ function LoginInner() {
   const [rodiumAvailable, setRodiumAvailable] = useState<boolean | null>(null);
 
   const check = useTouched<"email" | "password">();
+  const turnstile = useTurnstile();
 
   const autostart = params.get("autostart") === "1";
 
@@ -110,7 +112,7 @@ function LoginInner() {
     try {
       const data = await api<TokenResponse>("/auth/login", {
         method: "POST",
-        body: JSON.stringify({ email: email.trim(), password }),
+        body: JSON.stringify({ email: email.trim(), password, turnstile_token: turnstile.token }),
       });
       setToken(data.access_token);
       land();
@@ -123,6 +125,7 @@ function LoginInner() {
         setError(err instanceof Error ? err.message : t("errorGeneric"));
       }
     } finally {
+      turnstile.reset();
       setLoading(false);
     }
   }
@@ -222,7 +225,9 @@ function LoginInner() {
           aside={<AuthLink onClick={() => router.push("/forgot-password")}>{t("authForgotPassword")}</AuthLink>}
         />
 
-        <Button type="submit" size="lg" block loading={loading} disabled={busy}>
+        {turnstile.widget}
+
+        <Button type="submit" size="lg" block loading={loading} disabled={busy || !turnstile.ready}>
           {loading ? t("authWorking") : t("authSignInCta")}
         </Button>
       </form>
