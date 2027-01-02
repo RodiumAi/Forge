@@ -30,9 +30,7 @@ def enforce(request: Request, token: str | None, locale: str) -> None:
         return
     if token and _accepted(token):
         return
-    raise HTTPException(
-        status_code=status.HTTP_400_BAD_REQUEST, detail=t("captcha_failed", locale)
-    )
+    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=t("captcha_failed", locale))
 
 
 def _accepted(token: str) -> bool:
