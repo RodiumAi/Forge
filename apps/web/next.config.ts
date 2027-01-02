@@ -51,10 +51,10 @@ const contentSecurityPolicy = [
   "form-action 'self'",
   "frame-ancestors 'none'",
   // Deck video elements embed YouTube (privacy-enhanced domain) and Vimeo players.
-  `frame-src 'self' ${apiOrigins} ${firebaseAuthOrigin()} https://accounts.google.com https://*.firebaseapp.com https://www.youtube-nocookie.com https://player.vimeo.com`,
+  `frame-src 'self' ${apiOrigins} ${firebaseAuthOrigin()} https://accounts.google.com https://*.firebaseapp.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com`,
   `img-src 'self' data: blob: https: ${apiOrigins}`,
   "object-src 'none'",
-  `script-src 'self' 'unsafe-inline'${scriptEval} ${posthogOrigin} https://*.i.posthog.com https://apis.google.com https://accounts.google.com https://*.firebaseapp.com https://*.googleapis.com`,
+  `script-src 'self' 'unsafe-inline'${scriptEval} ${posthogOrigin} https://*.i.posthog.com https://apis.google.com https://accounts.google.com https://*.firebaseapp.com https://*.googleapis.com https://challenges.cloudflare.com`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "worker-src 'self' blob:",
 ].join("; ");

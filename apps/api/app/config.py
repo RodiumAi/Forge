@@ -113,6 +113,11 @@ class Settings(BaseSettings):
     #   disabled → send nothing (verification links become unobtainable)
     mail_transport: Literal["smtp", "ses", "console", "disabled"] = "smtp"
     mail_from: str = "Forge By RodiumAi <noreply@rodiumai.io>"
+    # Cloudflare Turnstile on the local sign-up, sign-in and password forms.
+    # Off unless BOTH are set, so a self-hosted Forge needs neither.
+    turnstile_site_key: str = ""
+    turnstile_secret_key: str = ""
+
     smtp_host: str = "mailpit"
     smtp_port: int = 1025
     #: Mailpit wants neither; a real relay will.

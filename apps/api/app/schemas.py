@@ -11,11 +11,13 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
     name: str = Field(min_length=1, max_length=200)
+    turnstile_token: str | None = Field(default=None, max_length=2048)
 
 
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+    turnstile_token: str | None = Field(default=None, max_length=2048)
 
 
 class TokenResponse(BaseModel):
@@ -71,10 +73,12 @@ class ResendVerificationRequest(BaseModel):
 
     email: EmailStr | None = None
     token: str | None = Field(default=None, min_length=8, max_length=512)
+    turnstile_token: str | None = Field(default=None, max_length=2048)
 
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
+    turnstile_token: str | None = Field(default=None, max_length=2048)
 
 
 class TeamSeatRemoveCodeRequest(BaseModel):

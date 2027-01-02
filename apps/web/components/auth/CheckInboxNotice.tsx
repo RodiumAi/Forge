@@ -14,9 +14,10 @@
  * addresses have accounts.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AuthAlert } from "@/components/auth/AuthCard";
+import { useTurnstile } from "@/components/auth/Turnstile";
 import { Button } from "@/components/ui/Button";
 import { Glyph } from "@/components/ui/glyph";
 import { api } from "@/lib/api";
@@ -26,13 +27,22 @@ export function CheckInboxNotice({ email }: { email: string }) {
   const { t } = useI18n();
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const turnstile = useTurnstile();
 
-  async function resend() {
+  useEffect(() => {
+    if (!asked || !turnstile.ready) return;
+    setAsked(false);
+    void resend(turnstile.token);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- send once when the check is solved
+  }, [asked, turnstile.ready]);
+
+  async function resend(token: string | null) {
     setBusy(true);
     try {
       await api("/auth/verify-email/resend", {
         method: "POST",
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, turnstile_token: token }),
       });
     } catch {
       // The endpoint reports success regardless; a network blip is not worth
@@ -55,9 +65,12 @@ export function CheckInboxNotice({ email }: { email: string }) {
       {sent ? (
         <AuthAlert tone="ok">{t("authVerifyResendDone")}</AuthAlert>
       ) : (
-        <Button variant="ghost" block icon="send" loading={busy} onClick={() => void resend()}>
-          {busy ? t("authWorking") : t("authVerifyResend")}
-        </Button>
+        <>
+          {asked ? turnstile.widget : null}
+          <Button variant="ghost" block icon="send" loading={busy} onClick={() => setAsked(true)}>
+            {busy ? t("authWorking") : t("authVerifyResend")}
+          </Button>
+        </>
       )}
     </div>
   );
