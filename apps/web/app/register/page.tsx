@@ -21,6 +21,7 @@ import { AuthCard, AuthDivider, AuthField, AuthLink } from "@/components/auth/Au
 import { CheckInboxNotice } from "@/components/auth/CheckInboxNotice";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { SocialButtons } from "@/components/auth/SocialButtons";
+import { useTurnstile } from "@/components/auth/Turnstile";
 import { Button } from "@/components/ui/Button";
 import { Glyph } from "@/components/ui/glyph";
 import { Input } from "@/components/ui/Input";
@@ -53,6 +54,7 @@ function RegisterInner() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const check = useTouched<"email" | "name" | "password">();
+  const turnstile = useTurnstile();
   /** Set once the account exists; swaps the form for the inbox notice. */
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
 
@@ -97,13 +99,19 @@ function RegisterInner() {
     try {
       const data = await api<RegistrationResponse>("/auth/register", {
         method: "POST",
-        body: JSON.stringify({ email: email.trim(), password, name: name.trim() }),
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+          name: name.trim(),
+          turnstile_token: turnstile.token,
+        }),
       });
       // No token comes back on purpose, see the file header.
       setRegisteredEmail(data.email || email.trim());
     } catch (err) {
       setError(err instanceof Error ? err.message : t("errorGeneric"));
     } finally {
+      turnstile.reset();
       setLoading(false);
     }
   }
@@ -192,7 +200,9 @@ function RegisterInner() {
           error={passErr ? t(passErr) : null}
         />
 
-        <Button type="submit" size="lg" block loading={loading}>
+        {turnstile.widget}
+
+        <Button type="submit" size="lg" block loading={loading} disabled={!turnstile.ready}>
           {loading ? t("authWorking") : t("authSignUpCta")}
         </Button>
       </form>

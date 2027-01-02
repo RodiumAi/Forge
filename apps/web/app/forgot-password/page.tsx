@@ -12,6 +12,7 @@ import { Suspense, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { AuthAlert, AuthCard, AuthField, AuthLink } from "@/components/auth/AuthCard";
+import { useTurnstile } from "@/components/auth/Turnstile";
 import { Button } from "@/components/ui/Button";
 import { Glyph } from "@/components/ui/glyph";
 import { Input } from "@/components/ui/Input";
@@ -28,6 +29,7 @@ function ForgotPasswordInner() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const check = useTouched<"email">();
+  const turnstile = useTurnstile();
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -42,12 +44,13 @@ function ForgotPasswordInner() {
     try {
       await api("/auth/forgot-password", {
         method: "POST",
-        body: JSON.stringify({ email: email.trim() }),
+        body: JSON.stringify({ email: email.trim(), turnstile_token: turnstile.token }),
       });
       setSent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("errorGeneric"));
     } finally {
+      turnstile.reset();
       setLoading(false);
     }
   }
@@ -106,7 +109,16 @@ function ForgotPasswordInner() {
           />
         </AuthField>
 
-        <Button type="submit" size="lg" block loading={loading} iconEnd={loading ? undefined : "send"}>
+        {turnstile.widget}
+
+        <Button
+          type="submit"
+          size="lg"
+          block
+          loading={loading}
+          disabled={!turnstile.ready}
+          iconEnd={loading ? undefined : "send"}
+        >
           {loading ? t("authWorking") : t("authForgotCta")}
         </Button>
       </form>
